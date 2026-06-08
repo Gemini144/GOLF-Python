@@ -1,0 +1,128 @@
+import pygame
+import math
+
+pygame.init()
+
+WIDTH, HEIGHT = 1000, 600
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption("2 Player Golf")
+
+WHITE = (255, 255, 255)
+GREEN = (0, 150, 0)
+BLACK = (0, 0, 0)
+RED = (255, 0, 0)
+BLUE = (0, 0, 255)
+
+font = pygame.font.SysFont(None, 40)
+clock = pygame.time.Clock()
+
+ball_x = 100
+ball_y = HEIGHT // 2
+ball_radius = 12
+
+hole_x = 900
+hole_y = HEIGHT // 2
+hole_radius = 20
+
+vel_x = 0
+vel_y = 0
+
+power = 10
+angle = 0
+
+current_player = 1
+strokes_p1 = 0
+strokes_p2 = 0
+
+moving = False
+winner = None
+
+running = True
+
+while running:
+    clock.tick(60)
+
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+
+        if event.type == pygame.KEYDOWN and not moving and winner is None:
+
+            if event.key == pygame.K_LEFT:
+                angle += 5
+
+            if event.key == pygame.K_RIGHT:
+                angle -= 5
+
+            if event.key == pygame.K_UP:
+                power = min(30, power + 1)
+
+            if event.key == pygame.K_DOWN:
+                power = max(1, power - 1)
+
+            if event.key == pygame.K_SPACE:
+                vel_x = math.cos(math.radians(angle)) * power
+                vel_y = -math.sin(math.radians(angle)) * power
+
+                moving = True
+
+                if current_player == 1:
+                    strokes_p1 += 1
+                else:
+                    strokes_p2 += 1
+
+    if moving:
+        ball_x += vel_x
+        ball_y += vel_y
+
+        vel_x *= 0.98
+        vel_y *= 0.98
+
+        if abs(vel_x) < 0.1 and abs(vel_y) < 0.1:
+            moving = False
+
+            if current_player == 1:
+                current_player = 2
+            else:
+                current_player = 1
+
+    distance = math.sqrt((ball_x - hole_x) ** 2 +
+                         (ball_y - hole_y) ** 2)
+
+    if distance < hole_radius:
+        winner = current_player
+
+    screen.fill(GREEN)
+
+    pygame.draw.circle(screen, BLACK,
+                       (hole_x, hole_y),
+                       hole_radius)
+
+    pygame.draw.circle(screen, WHITE,
+                       (int(ball_x), int(ball_y)),
+                       ball_radius)
+
+    text = font.render(
+        f"Player {current_player}'s Turn",
+        True, WHITE)
+    screen.blit(text, (20, 20))
+
+    score = font.render(
+        f"P1: {strokes_p1}  P2: {strokes_p2}",
+        True, WHITE)
+    screen.blit(score, (20, 60))
+
+    info = font.render(
+        f"Power:{power} Angle:{angle}",
+        True, WHITE)
+    screen.blit(info, (20, 100))
+
+    if winner:
+        win_text = font.render(
+            f"PLAYER {winner} WINS!",
+            True, RED)
+        screen.blit(win_text, (350, 250))
+
+    pygame.display.flip()
+
+pygame.quit()
